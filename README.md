@@ -25,7 +25,7 @@ While a mob stays close by it alerts only once. It alerts again when it has left
 
 ## The alert
 
-- A stylized banner at the top of the screen with the mob's name and distance, for up to 5 mobs at once. Click the banner out of combat to target the mob (and set its waypoint when a map-marker rare is shown); it dismisses right away when the mob dies. With **Keep the message on screen** on, it stays for as long as the mob is in range, and 1 minute more when you look away from the mob.
+- A stylized banner at the top of the screen with the mob's name and distance, for up to 5 mobs at once. Left-click the banner out of combat to target the mob (and set its waypoint when a map-marker rare is shown), or right-click to dismiss it and clear its waypoint; it also dismisses right away when the mob dies. With **Keep the message on screen** on, it stays for as long as the mob is in range, and 1 minute more when you look away from the mob.
 - **Edit Mode:** open the game's Edit Mode to drag the **MobSpot alert** box anywhere, right-click to reset its position, or left-click it to adjust **Scale**, **Background**, **Max alerts**, and **Stack direction** (**Grow down** or **Grow up**). Each Edit Mode layout preset keeps its own position and style settings, and renaming a layout carries them over.
 - A sound: one of a dozen game alert sounds (raid warning, ready check, alarm clock, boss emote, map ping and more), any sound your other addons share, or none. It plays even with sound effects turned down. If the addon a shared sound comes from isn't loaded, you hear the raid warning instead.
 - A line in chat.

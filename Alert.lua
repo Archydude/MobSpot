@@ -252,12 +252,32 @@ local function ensureClick(row)
 		GameTooltip:SetOwner(click, "ANCHOR_BOTTOM")
 		GameTooltip:SetText(row.targetName or row.title:GetText(), 1, 1, 1)
 		local canPin = row.pin and ns.db and ns.db.waypoint ~= "none"
-		GameTooltip:AddLine(canPin and "Click to target and set waypoint" or "Click to target", 0.8, 0.8, 0.8)
+		local hint
+		if row.targetName and canPin then
+			hint = "Left-click to target & set waypoint · Right-click to dismiss"
+		elseif row.targetName then
+			hint = "Left-click to target · Right-click to dismiss"
+		else
+			hint = "Right-click to dismiss"
+		end
+		GameTooltip:AddLine(hint, 0.8, 0.8, 0.8)
 		GameTooltip:Show()
 	end)
 	click:SetScript("OnLeave", function() GameTooltip:Hide() end)
-	click:SetScript("PostClick", function()
-		if row.pin and ns.db and ns.db.waypoint and ns.db.waypoint ~= "none" then
+	click:SetScript("PostClick", function(_, button, down)
+		if down then return end
+		if button == "RightButton" then
+			local guid = row.pin and row.pin.objectGUID
+			local vGuid = row.pin and row.pin.vignetteGUID
+			if ns.ClearWaypoint then ns.ClearWaypoint(row.key, guid) end
+			if ns.Snooze then ns.Snooze(row.key, guid, vGuid) end
+			row.fade:Stop()
+			row.fadeNow:Stop()
+			hideRow(row)
+			GameTooltip:Hide()
+			return
+		end
+		if (button == "LeftButton" or button == nil) and row.pin and ns.db and ns.db.waypoint and ns.db.waypoint ~= "none" then
 			ns.SetWaypoint(row.targetName or row.title:GetText(), row.pin, ns.db.waypoint, row.key, row.pin.objectGUID)
 		end
 	end)
@@ -277,12 +297,12 @@ function syncClicks()
 	local slotOf = {}
 	for i, row in ipairs(showing) do slotOf[row] = i end
 	for _, row in ipairs(rows) do
-		local idx = row:IsShown() and row.targetName and slotOf[row]
+		local idx = row:IsShown() and slotOf[row]
 		if idx then
 			local click = ensureClick(row)
 			local dy = sign * (idx - 1) * MESSAGE_ROW * scale
 			if click.SetAttribute then
-				click:SetAttribute("macrotext1", "/targetexact " .. row.targetName)
+				click:SetAttribute("macrotext1", row.targetName and ("/targetexact " .. row.targetName) or "")
 			end
 			click:SetScale(scale)
 			click:SetSize(row:GetWidth(), MESSAGE_ROW)

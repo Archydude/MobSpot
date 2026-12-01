@@ -28,6 +28,7 @@ local HIDDEN_FOR = 60        -- seconds a mob behind the camera counts at most
 local plateGuid = {}         -- [nameplate unit] = the GUID of the listed mob on it
 local activePlates = {}      -- [nameplate unit] = true for every nameplate currently shown
 local deadGuids = {}         -- [guid] = GetTime() when seen dead, so lingering vignettes stay quiet
+local snoozedGuids = {}      -- [guid] = GetTime() when dismissed by right-click
 local DEAD_FORGET = 300
 local seedPlates
 
@@ -135,10 +136,16 @@ end
 -- "map" (with `yards`, nil when the map can't tell, and optional `pin` = { mapID, x, y }). `guid` tells
 -- one mob of that name from another: with "alert for each one" on, each of them alerts on its own.
 local function found(key, how, yards, guid, pin)
+	guid = ns.Plain(guid)
+	local vGuid = pin and pin.vignetteGUID
+	if (type(guid) == "string" and snoozedGuids[guid])
+		or (type(vGuid) == "string" and snoozedGuids[vGuid])
+		or (type(guid) ~= "string" and type(vGuid) ~= "string" and key and snoozedGuids["key:" .. key]) then
+		return
+	end
 	local now = GetTime()
 	local last = seen[key]
 	seen[key] = now
-	guid = ns.Plain(guid)
 	local each = false
 	if type(guid) == "string" then
 		hidden[guid] = nil -- in view again
@@ -172,6 +179,35 @@ local function forgetOnes()
 	end
 	for guid, when in pairs(deadGuids) do
 		if now - when >= DEAD_FORGET then deadGuids[guid] = nil end
+	end
+	for guid, when in pairs(snoozedGuids) do
+		if now - when >= DEAD_FORGET then snoozedGuids[guid] = nil end
+	end
+end
+
+function ns.Snooze(key, guid, vignetteGUID)
+	local now = GetTime()
+	local hasId = false
+	if type(guid) == "string" then
+		snoozedGuids[guid] = now
+		hidden[guid] = nil
+		hasId = true
+	end
+	if type(vignetteGUID) == "string" then
+		snoozedGuids[vignetteGUID] = now
+		hasId = true
+	end
+	if key and ones[key] then
+		for g in pairs(ones[key]) do
+			snoozedGuids[g] = now
+			hidden[g] = nil
+			hasId = true
+		end
+		ones[key] = nil
+	end
+	if key then
+		seen[key] = nil
+		if not hasId then snoozedGuids["key:" .. key] = now end
 	end
 end
 

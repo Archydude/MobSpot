@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.5.1
+- Right-click any alert banner to dismiss it right away, clear its waypoint, and keep that mob from popping back up.
+
 ## 1.5.0
 - Added official Retail (`12.1.5`) support alongside WoW Forever (`1.60.1`).
 - Map-marked rares are now spotted across the zone with live-updating yard distances as you move, even when hovered from afar.
