@@ -62,19 +62,22 @@ This addon was made with AI.
 
 ## B. Upload File form
 
-**File:** `dist\MobSpot-1.5.1.zip`
+**File:** `dist\MobSpot-1.5.2.zip`
 
 **Display name**
 ```
-MobSpot 1.5.1
+MobSpot 1.5.2
 ```
 
 **Release type:** `Release`
 
-**Game versions:** Retail `12.1.5`, Forever `1.60.1`.
+**Game versions:** Retail `12.1.5` and `12.1.7`, Forever `1.60.1`.
 
 **Changelog** (paste only the newest part; paste older parts too if they never went up)
 ```markdown
+1.5.2
+- Updated for Retail patch 12.1.7.
+
 1.5.1
 - Right-click any alert banner to dismiss it right away, clear its waypoint, and keep that mob from popping back up.
 

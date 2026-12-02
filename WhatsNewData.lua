@@ -2,10 +2,13 @@
 ArchdudeWhatsNew:Register("MobSpot", {
 	title = "MobSpot",
 	icon = "Interface\\Icons\\Ability_Hunter_MarkedForDeath",
-	version = "1.5.1",
+	version = "1.5.2",
 	seen = "MobSpotWhatsNew",
 	saved = { "MobSpotDB" },
 	changes = {
+		{ "1.5.2",
+			"Updated for Retail patch 12.1.7.",
+		},
 		{ "1.5.1",
 			"Right-click any alert banner to dismiss it right away, clear its waypoint, and keep that mob from popping back up.",
 		},
@@ -50,10 +53,6 @@ ArchdudeWhatsNew:Register("MobSpot", {
 		},
 		{ "1.1.1",
 			"Fixed an error when opening the options during combat (\"tried to call the protected function 'OpenSettingsPanel()'\"). The options now open as soon as the fight ends.",
-		},
-		{ "1.1.0",
-			"New option under the mob list: |cffffd100Scan rares automatically|r. Any rare mob close by alerts you, with \"(rare)\" after its name, and gets the marker over its nameplate, without going on your list.",
-			"MobSpot's key has a MobSpot section of its own on the game's Keybindings page, and |cffffd100Set keybinds|r on the options page opens it right at the key. A key you already set stays set.",
 		},
 	},
 })

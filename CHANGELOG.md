@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.5.2
+- Updated for Retail patch 12.1.7.
+
 ## 1.5.1
 - Right-click any alert banner to dismiss it right away, clear its waypoint, and keep that mob from popping back up.
 

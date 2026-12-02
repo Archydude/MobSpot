@@ -1,8 +1,8 @@
-## Interface: 120105, 16001
+## Interface: 120105, 120107, 16001
 ## Title: MobSpot
 ## Notes: Alerts you when a mob on your list is close by: target a mob and press your key to add it, or type its name or ID. Type /ms.
 ## Author: Archdude
-## Version: 1.5.1
+## Version: 1.5.2
 ## IconTexture: Interface\Icons\Ability_Hunter_MarkedForDeath
 ## Category-enUS: Combat
 ## X-License: MIT
