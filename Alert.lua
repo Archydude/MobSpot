@@ -226,7 +226,7 @@ end
 
 local function hideRow(row)
 	row:Hide()
-	row.id, row.key, row.kept, row.leaving, row.targetName, row.pin, row.how, row.yards = nil, nil, nil, nil, nil, nil, nil, nil
+	row.id, row.key, row.kept, row.leaving, row.targetName, row.announceName, row.pin, row.how, row.yards = nil, nil, nil, nil, nil, nil, nil, nil, nil
 	for i, other in ipairs(showing) do
 		if other == row then
 			table.remove(showing, i)
@@ -235,6 +235,102 @@ local function hideRow(row)
 	end
 	if syncDistDriver then syncDistDriver() end
 	layout()
+end
+
+local function announceSpot(row)
+	if row.pin and row.pin.mapID then
+		local mapID = row.pin.mapID
+		local x, y = row.pin.x, row.pin.y
+		if row.pin.vignetteGUID and C_VignetteInfo and C_VignetteInfo.GetVignettePosition then
+			local spot = C_VignetteInfo.GetVignettePosition(row.pin.vignetteGUID, mapID)
+			if spot then
+				if spot.GetXY then x, y = spot:GetXY() else x, y = spot.x, spot.y end
+			end
+		end
+		if x and y then return mapID, x, y end
+	end
+	if C_Map and C_Map.GetBestMapForUnit and C_Map.GetPlayerMapPosition then
+		local mapID = C_Map.GetBestMapForUnit("player")
+		local pos = mapID and C_Map.GetPlayerMapPosition(mapID, "player")
+		if not pos and mapID and C_Map.GetMapInfo then
+			local info = C_Map.GetMapInfo(mapID)
+			if info and info.parentMapID and info.parentMapID > 0 then
+				pos = C_Map.GetPlayerMapPosition(info.parentMapID, "player")
+				if pos then mapID = info.parentMapID end
+			end
+		end
+		if pos then
+			local x, y
+			if pos.GetXY then x, y = pos:GetXY() else x, y = pos.x, pos.y end
+			if x and y then return mapID, x, y end
+		end
+	end
+end
+
+local function chatPinLink(mapID, x, y)
+	if not (mapID and x and y) then return nil end
+	if not (C_Map and C_Map.CanSetUserWaypointOnMap and C_Map.SetUserWaypoint
+		and C_Map.GetUserWaypointHyperlink and UiMapPoint and UiMapPoint.CreateFromCoordinates) then
+		return nil
+	end
+	if not C_Map.CanSetUserWaypointOnMap(mapID) then return nil end
+	local hadPin = C_Map.HasUserWaypoint and C_Map.HasUserWaypoint()
+	local prevPin = hadPin and C_Map.GetUserWaypoint and C_Map.GetUserWaypoint()
+	local wasTracked = hadPin and C_SuperTrack and C_SuperTrack.IsSuperTrackingUserWaypoint
+		and C_SuperTrack.IsSuperTrackingUserWaypoint()
+	C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(mapID, x, y))
+	local link = C_Map.GetUserWaypointHyperlink()
+	if prevPin then
+		C_Map.SetUserWaypoint(prevPin)
+		if wasTracked and C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then
+			C_SuperTrack.SetSuperTrackedUserWaypoint(true)
+		end
+	elseif C_Map.ClearUserWaypoint then
+		C_Map.ClearUserWaypoint()
+	end
+	if type(link) == "string" and link ~= "" then return link end
+end
+
+local function generalChannelID()
+	if C_ChatInfo and C_ChatInfo.GetGeneralChannelLocalID then
+		local id = C_ChatInfo.GetGeneralChannelLocalID()
+		if type(id) == "number" and id > 0 then return id end
+	end
+	if GetChannelList then
+		local general = (type(GENERAL) == "string" and GENERAL ~= "") and GENERAL or "General"
+		local prefix = general .. " - "
+		local list = { GetChannelList() }
+		for i = 1, #list, 3 do
+			local id, name, disabled = list[i], list[i + 1], list[i + 2]
+			if type(id) == "number" and id > 0 and not disabled and type(name) == "string"
+				and (name == general or name:sub(1, #prefix) == prefix) then
+				return id
+			end
+		end
+	end
+end
+
+local function announceGeneral(row)
+	local name = row and (row.announceName or row.targetName)
+	if type(name) ~= "string" or name == "" then return false end
+	local sendChat = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
+	if not sendChat then return false end
+	local channelID = generalChannelID()
+	if not channelID then
+		ns.Print("you aren't in General chat.")
+		return false
+	end
+	local mapID, x, y = announceSpot(row)
+	local msg
+	if x and y then
+		local coords = string.format("%.1f, %.1f", x * 100, y * 100)
+		local link = chatPinLink(mapID, x, y)
+		msg = link and (name .. " (" .. coords .. ") " .. link) or (name .. " (" .. coords .. ")")
+	else
+		msg = name
+	end
+	sendChat(msg, "CHANNEL", nil, channelID)
+	return true
 end
 
 local clicksDirty = false
@@ -246,11 +342,14 @@ local function ensureClick(row)
 	click:SetFrameStrata("HIGH")
 	click:SetFrameLevel(row:GetFrameLevel() + 1)
 	click:RegisterForClicks("AnyUp", "AnyDown")
-	if click.SetAttribute then click:SetAttribute("type1", "macro") end
+	if click.SetAttribute then
+		click:SetAttribute("type1", "macro")
+		click:SetAttribute("shift-type1", "")
+	end
 	click:Hide()
 	click:SetScript("OnEnter", function()
 		GameTooltip:SetOwner(click, "ANCHOR_BOTTOM")
-		GameTooltip:SetText(row.targetName or row.title:GetText(), 1, 1, 1)
+		GameTooltip:SetText(row.announceName or row.targetName or row.title:GetText(), 1, 1, 1)
 		local canPin = row.pin and ns.db and ns.db.waypoint ~= "none"
 		local hint
 		if row.targetName and canPin then
@@ -261,6 +360,7 @@ local function ensureClick(row)
 			hint = "Right-click to dismiss"
 		end
 		GameTooltip:AddLine(hint, 0.8, 0.8, 0.8)
+		GameTooltip:AddLine("Shift-click to announce in General chat", 0.8, 0.8, 0.8)
 		GameTooltip:Show()
 	end)
 	click:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -275,6 +375,10 @@ local function ensureClick(row)
 			row.fadeNow:Stop()
 			hideRow(row)
 			GameTooltip:Hide()
+			return
+		end
+		if (button == "LeftButton" or button == nil) and IsShiftKeyDown and IsShiftKeyDown() then
+			announceGeneral(row)
 			return
 		end
 		if (button == "LeftButton" or button == nil) and row.pin and ns.db and ns.db.waypoint and ns.db.waypoint ~= "none" then
@@ -764,7 +868,7 @@ local function showMessage(title, detail, key, count, targetName, pin, how, yard
 	row.fadeNow:Stop()
 	row:SetAlpha(1)
 	row:Show()
-	row.id, row.key, row.count, row.leaving, row.targetName, row.pin, row.how = id, key, count, nil, targetName, pin, how
+	row.id, row.key, row.count, row.leaving, row.targetName, row.announceName, row.pin, row.how = id, key, count, nil, targetName, targetName or title, pin, how
 	row.yards = yards and math.floor(yards + 0.5) or nil
 	row.kept = key ~= nil and ns.db.keepMessage
 	if not row.kept then row.fade:Play() end
@@ -774,12 +878,18 @@ local function showMessage(title, detail, key, count, targetName, pin, how, yard
 	layout()
 end
 
-function ns.DismissAlert(key, name)
-	if not (key or name) then return end
+function ns.DismissAlert(key, name, guid)
+	if not (key or name or guid) then return end
 	local lowerName = type(name) == "string" and name ~= "" and name:lower() or nil
 	for i = #showing, 1, -1 do
 		local row = showing[i]
-		if (key and row.key == key) or (lowerName and row.targetName and row.targetName:lower() == lowerName) then
+		local rowGuid = row.pin and row.pin.objectGUID
+		local conflict = type(guid) == "string" and type(rowGuid) == "string" and guid ~= rowGuid
+		if not conflict and (
+			(type(guid) == "string" and rowGuid == guid)
+			or (key and row.key == key)
+			or (lowerName and row.targetName and row.targetName:lower() == lowerName)
+		) then
 			row.fade:Stop()
 			row.fadeNow:Stop()
 			hideRow(row)
@@ -818,7 +928,9 @@ local activeWaypoint
 function ns.ClearWaypoint(key, guid)
 	if not activeWaypoint then return false end
 	if key or guid then
-		if not (guid and activeWaypoint.guid == guid) and not (key and activeWaypoint.key == key) then
+		if type(guid) == "string" and type(activeWaypoint.guid) == "string" then
+			if activeWaypoint.guid ~= guid then return false end
+		elseif not (guid and activeWaypoint.guid == guid) and not (key and activeWaypoint.key == key) then
 			return false
 		end
 	end

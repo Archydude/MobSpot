@@ -212,36 +212,40 @@ function ns.Snooze(key, guid, vignetteGUID)
 end
 
 local function markDead(key, guid, name)
+	local now = GetTime()
+	local removed = false
+	local alreadyDead = false
 	if type(guid) == "string" then
-		deadGuids[guid] = GetTime()
+		alreadyDead = deadGuids[guid] ~= nil
+		deadGuids[guid] = now
 		hidden[guid] = nil
 		if key and ones[key] then
-			ones[key][guid] = nil
-			if not next(ones[key]) then
-				ones[key] = nil
-				seen[key] = nil
+			if ones[key][guid] then
+				ones[key][guid] = nil
+				removed = true
 			end
-		else
+			if not next(ones[key]) then ones[key] = nil end
+		end
+		if not removed then
 			for k, list in pairs(ones) do
 				if list[guid] then
 					list[guid] = nil
-					if not next(list) then
-						ones[k] = nil
-						seen[k] = nil
-					end
-					key = key or k
+					removed = true
+					if not next(list) then ones[k] = nil end
+					key = k
 					break
 				end
 			end
 		end
-	end
-	if key and (key:sub(1, 5) == "rare:" or (type(guid) ~= "string" and not ns.db.alertEach)) then
-		ones[key] = nil
-		seen[key] = nil
+		if removed and key and inRange(key) == 0 then
+			ones[key] = nil
+			seen[key] = nil
+		end
 	end
 	if ns.ClearWaypoint then ns.ClearWaypoint(key, guid) end
-	if (not key or ns.InRange(key) == 0) and (key or name) and ns.DismissAlert then
-		ns.DismissAlert(key, name)
+	local alive = key and inRange(key) > 0
+	if not alive and (removed or not alreadyDead) and (key or name) and ns.DismissAlert then
+		ns.DismissAlert(key, name, guid)
 	end
 end
 
@@ -363,9 +367,9 @@ local function checkUnit(unit)
 			local guid = UnitGUID(unit)
 			local plainGuid = ns.Plain(guid)
 			local name = ns.Plain(UnitName(unit))
-			local key = match(guid, name)
+			local key = match(plainGuid, name)
 			if not key then
-				local id = ns.NpcID and ns.NpcID(guid)
+				local id = ns.NpcID and ns.NpcID(plainGuid)
 				key = id and ("rare:" .. id) or (type(name) == "string" and name ~= "" and ("rare:" .. name:lower()) or nil)
 			end
 			if key or plainGuid or name then markDead(key, plainGuid, name) end
@@ -472,17 +476,13 @@ end
 local function scanMarkers()
 	if not (ns.db.mapMarkers and C_VignetteInfo) then return end
 	local present = {}
+	local aliveKeys = {}
+	local deadMarkers = {}
 	for _, guid in ipairs(C_VignetteInfo.GetVignettes() or {}) do
 		local info = C_VignetteInfo.GetVignetteInfo(guid)
 		local objGuid = info and ns.Plain(info.objectGUID)
 		if info and ns.Plain(info.isDead) == true then
-			local name = ns.Plain(info.name)
-			local key = match(info.objectGUID, name)
-			if not key then
-				local id = ns.NpcID and ns.NpcID(objGuid)
-				key = id and ("rare:" .. id) or (type(name) == "string" and name ~= "" and ("rare:" .. name:lower()) or nil)
-			end
-			markDead(key, objGuid, name)
+			deadMarkers[#deadMarkers + 1] = { info = info, objGuid = objGuid }
 		elseif info and not (objGuid and deadGuids[objGuid]) then
 			local key = match(info.objectGUID, info.name)
 			local atlas = ns.Plain(info.atlasName)
@@ -491,6 +491,7 @@ local function scanMarkers()
 			end
 			if key then
 				present[guid] = true
+				aliveKeys[key] = true
 				local yards, mapID, x, y, spot = markerLocation(guid)
 				local pin = (mapID and x and y) and {
 					mapID = mapID,
@@ -502,6 +503,26 @@ local function scanMarkers()
 				} or nil
 				found(key, "map", yards, info.objectGUID, pin)
 			end
+		end
+	end
+	for _, entry in ipairs(deadMarkers) do
+		local info, objGuid = entry.info, entry.objGuid
+		local name = ns.Plain(info.name)
+		local key = match(objGuid, name)
+		if not key then
+			local id = ns.NpcID and ns.NpcID(objGuid)
+			key = id and ("rare:" .. id) or (type(name) == "string" and name ~= "" and ("rare:" .. name:lower()) or nil)
+		end
+		if not (key and aliveKeys[key]) then
+			markDead(key, objGuid, name)
+		elseif type(objGuid) == "string" then
+			deadGuids[objGuid] = GetTime()
+			hidden[objGuid] = nil
+			if ones[key] then
+				ones[key][objGuid] = nil
+				if not next(ones[key]) then ones[key] = nil end
+			end
+			if ns.ClearWaypoint then ns.ClearWaypoint(key, objGuid) end
 		end
 	end
 	if C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player") and ns.ClearMissingVignette then

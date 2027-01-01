@@ -43,7 +43,7 @@ MobSpot keeps a list of the mobs you're looking for and alerts you the moment on
 - **Waypoints:** set a **Map pin** (works with WaypointUI too), **TomTom** arrow, or both by clicking the alert banner or enabling **Set waypoint automatically**. Waypoints and banners dismiss automatically when the rare dies.
 
 ### Stylized, clickable alerts
-- Outlined alert banners with a rare star icon, dark backdrop, and accent lines, up to 5 stacked alerts at once. Left-click any mob banner out of combat to target it, or right-click to dismiss it and clear its waypoint.
+- Outlined alert banners with a rare star icon, dark backdrop, and accent lines, up to 5 stacked alerts at once. Left-click any mob banner out of combat to target it, Shift-click to announce it with coordinates in General chat, or right-click to dismiss it and clear its waypoint.
 - **Edit Mode integration:** drag the **MobSpot alert** box anywhere, or click it in Edit Mode to change **Scale**, **Background**, **Max alerts**, and **Stack direction** — saved per Edit Mode layout preset.
 - Custom sounds (game alerts or shared addon sounds), chat lines, screen-edge flashes, and animated nameplate markers.
 
@@ -62,11 +62,11 @@ This addon was made with AI.
 
 ## B. Upload File form
 
-**File:** `dist\MobSpot-1.5.2.zip`
+**File:** `dist\MobSpot-1.5.3.zip`
 
 **Display name**
 ```
-MobSpot 1.5.2
+MobSpot 1.5.3
 ```
 
 **Release type:** `Release`
@@ -75,6 +75,10 @@ MobSpot 1.5.2
 
 **Changelog** (paste only the newest part; paste older parts too if they never went up)
 ```markdown
+1.5.3
+- Shift-click any alert banner to announce the mob and its coordinates in General chat (with a clickable map pin link on Retail).
+- Fixed: rare alerts no longer repeat every second while targeting a dead mob near a living rare.
+
 1.5.2
 - Updated for Retail patch 12.1.7.
 

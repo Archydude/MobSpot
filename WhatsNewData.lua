@@ -2,10 +2,14 @@
 ArchdudeWhatsNew:Register("MobSpot", {
 	title = "MobSpot",
 	icon = "Interface\\Icons\\Ability_Hunter_MarkedForDeath",
-	version = "1.5.2",
+	version = "1.5.3",
 	seen = "MobSpotWhatsNew",
 	saved = { "MobSpotDB" },
 	changes = {
+		{ "1.5.3",
+			"Shift-click any alert banner to announce the mob and its coordinates in General chat (with a clickable map pin link on Retail).",
+			"Fixed: rare alerts no longer repeat every second while targeting a dead mob near a living rare.",
+		},
 		{ "1.5.2",
 			"Updated for Retail patch 12.1.7.",
 		},
@@ -50,9 +54,6 @@ ArchdudeWhatsNew:Register("MobSpot", {
 			"The scan radius slider goes from 30 to 40 yards, since the game shows no nameplate further away than 40. A higher pick is brought down to 40.",
 			"The alert says \"close by\", without the yards. A mob found by its map marker still says how many yards away it is.",
 			"New command |cffffd100/ms distance|r: a test of how far away your target is and whether its nameplate shows.",
-		},
-		{ "1.1.1",
-			"Fixed an error when opening the options during combat (\"tried to call the protected function 'OpenSettingsPanel()'\"). The options now open as soon as the fight ends.",
 		},
 	},
 })

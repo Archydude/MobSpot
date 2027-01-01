@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.3
+- Shift-click any alert banner to announce the mob and its coordinates in General chat (with a clickable map pin link on Retail).
+- Fixed: rare alerts no longer repeat every second while targeting a dead mob near a living rare.
+
 ## 1.5.2
 - Updated for Retail patch 12.1.7.
 
